@@ -1,0 +1,170 @@
+// Cotton's Amateur Recreation of the Enigma M3, have fun
+
+Alphabet = {"A":1,"B":2,"C":3,"D":4,"E":5,"F":6,"G":7,"H":8,"I":9,"J":10,"K":11,"L":12,"M":13,"N":14,"O":15,"P":16,"Q":17,"R":18,"S":19,"T":20,"U":21,"V":22,"W":23,"X":24,"Y":25,"Z":26}
+
+Reflector = "YRUHQSLDPXNGOKMIEBFZCWVJAT" // UKW-B Reflector output order. Could configure other reflectors but B was used for most of WWII
+// Output orders for the rotors, could have used a map to make them bi-directional but too lazy
+Rotors = {"IR":"EKMFLGDQVZNTOWYHXUSPAIBRCJ","IL":"UWYGADFPVZBECKMTHXSLRINQOJ","IIR":"AJDKSIRUXBLHWTMCQGZNPYFVOE","IIL":"AJPCZWRLFBDKOTYUQGENHXMIVS","IIIR":"BDFHJLCPRTXVZNYEIWGAKMUSQO","IIIL":"TAGBPCSDQEUFVNZHYIXJWLRKOM","IVR":"ESOVPZJAYQUIRHXLNFTGKDCMWB","IVL":"HZWVARTNLGUPXQCEJMBSKDYOIF","VR":"VZBRGITYUPSDNHLXAWMJQOFECK","VL":"QCYLXWENFTZOSMVJUDKGIARPHB"}
+Turnovers = {"I":17,"II":5,"III":22,"IV":10,"V":26}
+
+// Default config. Format rotors as "I II III", Ring as "A A A", Offset as "A A A", and plugboard as {"A":"B","C":"D","E":"F"} or leave blank to 
+// require config at startup
+chosenrotors = ""
+Ring = ""
+Offset = ""
+plugboard = {}
+
+// Settings functions
+LoadRotors = function()
+	input = user_input("Enter three of the rotors [I-V] as follows: I II III"+char(10))
+	choices = input.split(" ")
+	globals.chosenrotors = input
+	globals.rotor3R = Rotors[choices[0]+"R"]
+	globals.rotor3L = Rotors[choices[0]+"L"]
+	globals.rotor2R = Rotors[choices[1]+"R"]
+	globals.rotor2L = Rotors[choices[1]+"L"]
+	globals.rotor1R = Rotors[choices[2]+"R"]
+	globals.rotor1L = Rotors[choices[2]+"L"]
+	globals.turnover2 = Turnovers[choices[1]]
+	globals.turnover1 = Turnovers[choices[2]]
+end function
+
+SetRing = function()
+	globals.Ring = user_input(char(10)+"Set ring setting [A-Z] as follows: A A A"+char(10))
+	Rings = Ring.split(" ")
+	globals.Ring3 = Alphabet[Rings[0]] - 1
+	globals.Ring2 = Alphabet[Rings[1]] - 1
+	globals.Ring1 = Alphabet[Rings[2]] - 1
+end function
+
+SetOffset = function()
+	globals.Offset = user_input(char(10)+"Set rotor positions [A-Z] as follows: A A A"+char(10))
+	Offsets = Offset.split(" ")
+	globals.Pos3 = Alphabet[Offsets[0]]
+	globals.Pos2 = Alphabet[Offsets[1]]
+	globals.Pos1 = Alphabet[Offsets[2]]
+end function
+
+SetPlugboard = function()
+	globals.plugboard = {}
+	input = user_input(char(10)+"Set plugboard pairs as follows: A:B,C:D,E:F"+char(10))
+	Pairs = input.split(",")
+	for Pair in Pairs
+		if Pair.len < 3 then continue
+		if plugboard.hasIndex(Pair[0]) or plugboard.hasIndex(Pair[2]) or plugboard.indexOf(Pair[0]) or plugboard.indexOf(Pair[2]) then continue
+		plugboard[Pair[0]] = Pair[2]
+	end for
+end function
+
+// Displays machine configuration and current rotor window
+printinfo = function()
+	clear_screen
+	print("Rotors:")
+	print(chosenrotors)
+	print("Ring setting:")
+	print(Ring)
+	print("Plugboard:")
+	print(format_columns(plugboard.indexes.join(" ") + char(10) + plugboard.values.join(" ")))
+	print("Rotor window")
+	print("<color=white>["+Alphabet.indexOf(Pos3) + " " + Alphabet.indexOf(Pos2) + " " + Alphabet.indexOf(Pos1)+"]</color>")	
+end function
+
+Settings = function()
+	while true
+		clear_screen
+		choice = user_input("[Settings Menu]"+char(10)+char(10)+"[1] Set rotor order"+char(10)+"[2] Set Ring Setting"+char(10)+"[3] Set Rotor Position"+char(10)+"[4] Set Plugboard Config"+char(10)+"[5] Confirm Settings"+char(10)+char(10),false,true)
+		if choice == "1" then 
+			LoadRotors
+		else if choice == "2" then
+			SetRing
+		else if choice == "3" then
+			SetOffset
+		else if choice == "4" then
+			SetPlugboard
+		else if choice == "5" then
+			if not chosenrotors or not Ring or not Offset then
+				print("Error: Rotor order, Ring setting, and Rotor Position must be set before exiting.") // Plugboard is optional and may be left empty
+				wait(3)
+			else
+				print(char(10)+"Settings confirmed. Rotors: " + chosenrotors + " Ring Setting: " + Ring + " Position: " + Offset + " Plugboard Config: " + plugboard +char(10))
+				wait(2)
+				break
+			end if
+		end if
+	end while
+end function
+
+// On startup, configure the machine
+Settings
+printinfo
+
+while true
+input = user_input(char(10)+"Enter a letter to encode, or press LEFTSHIFT to change settings."+char(10),false,true)
+input = input.upper
+if input == "LEFTSHIFT" then Settings
+if Alphabet.hasIndex(input) then
+	if Pos1 == turnover1 then // Rotor turning
+		if Pos2 == turnover2 then
+			Pos3 = Pos3 + 1
+			if Pos3 > 26 then Pos3 = 1
+		end if
+		Pos2 = Pos2 + 1
+		if Pos2 > 26 then Pos2 = 1
+	end if
+	Pos1 = Pos1 + 1
+	if Pos1 > 26 then Pos1 = 1
+	
+	printinfo
+	
+	// First plugboard pass
+	if plugboard.hasIndex(input) then 
+		Plug1 = plugboard[input]
+	else if plugboard.indexOf(input) then
+		Plug1 = plugboard.indexOf(input)
+	else
+		Plug1 = input
+	end if
+	
+	ETW = Alphabet[Plug1]
+	
+	// Circuit passes through the rotors, accounting for both the turning of the rotors and the ring setting's effects on where the current enters the next rotor
+	ind1R = (ETW + Pos1 - 1 - Ring1)%26
+	R1R = Alphabet[rotor1R[ind1R-1]]
+	
+	ind2R = (R1R - Pos1 + Ring1 + Pos2 - Ring2)%26
+	R2R = Alphabet[rotor2R[ind2R-1]]
+	
+	ind3R = (R2R - Pos2 + Ring2 + Pos3 - Ring3)%26
+	R3R = Alphabet[rotor3R[ind3R-1]]
+	
+	indRef = (R3R - Pos3 + 1 + Ring3)%26 // Reflector
+	REF = Alphabet[Reflector[indRef-1]]
+	
+	ind3L = (REF + Pos3 - 1 - Ring3)%26 // Back through the rotors, this time from the left side
+	R3L = Alphabet[rotor3L[ind3L-1]]
+	
+	ind2L = (R3L - Pos3 + Ring3 + Pos2 - Ring2)%26
+	R2L = Alphabet[rotor2L[ind2L-1]]
+	
+	ind1L = (R2L - Pos2 + Ring2 + Pos1 - Ring1)%26
+	R1L = Alphabet[rotor1L[ind1L-1]]
+	
+	ETWF = (R1L - Pos1 + 1 + Ring1)%26 // Back into the entry wheel
+
+	// Second plugboard pass
+	if plugboard.hasIndex(Alphabet.indexOf(ETWF)) then 
+		Plug2 = plugboard[Alphabet.indexOf(ETWF)]
+	else if plugboard.indexOf(Alphabet.indexOf(ETWF)) then
+		Plug2 = plugboard.indexOf(Alphabet.indexOf(ETWF))
+	else
+		Plug2 = Alphabet.indexOf(ETWF)
+	end if
+	
+	// Final output
+	print(char(10)+input + " --> " + Plug2)
+	
+	
+else
+	printinfo // Refreshes the screen if you pressed an invalid key to clear it
+end if
+end while
