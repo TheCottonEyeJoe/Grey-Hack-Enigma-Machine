@@ -129,27 +129,35 @@ if Alphabet.hasIndex(input) then
 	
 	// Circuit passes through the rotors, accounting for both the turning of the rotors and the ring setting's effects on where the current enters the next rotor
 	ind1R = (ETW + Pos1 - 1 - Ring1)%26
+	if ind1R < 1 then ind1R = ind1R + 26
 	R1R = Alphabet[rotor1R[ind1R-1]]
 	
 	ind2R = (R1R - Pos1 + Ring1 + Pos2 - Ring2)%26
+	if ind2R < 1 then ind2R = ind2R + 26
 	R2R = Alphabet[rotor2R[ind2R-1]]
 	
 	ind3R = (R2R - Pos2 + Ring2 + Pos3 - Ring3)%26
+	if ind3R < 1 then ind3R = ind3R + 26
 	R3R = Alphabet[rotor3R[ind3R-1]]
 	
 	indRef = (R3R - Pos3 + 1 + Ring3)%26 // Reflector
+	if indRef < 1 then indRef = indRef + 26
 	REF = Alphabet[Reflector[indRef-1]]
 	
 	ind3L = (REF + Pos3 - 1 - Ring3)%26 // Back through the rotors, this time from the left side
+	if ind3L < 1 then ind3L = ind3L + 26
 	R3L = Alphabet[rotor3L[ind3L-1]]
 	
 	ind2L = (R3L - Pos3 + Ring3 + Pos2 - Ring2)%26
+	if ind2L < 1 then ind2L = ind2L + 26
 	R2L = Alphabet[rotor2L[ind2L-1]]
 	
 	ind1L = (R2L - Pos2 + Ring2 + Pos1 - Ring1)%26
+	if ind1L < 1 then ind1L = ind1L + 26
 	R1L = Alphabet[rotor1L[ind1L-1]]
 	
 	ETWF = (R1L - Pos1 + 1 + Ring1)%26 // Back into the entry wheel
+	if ETWF < 1 then ETWF = ETWF + 26
 
 	// Second plugboard pass
 	if plugboard.hasIndex(Alphabet.indexOf(ETWF)) then 
